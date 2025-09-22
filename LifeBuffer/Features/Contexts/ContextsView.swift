@@ -3,6 +3,7 @@ import SwiftData
 
 struct ContextsView: View {
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.colorScheme) var colorScheme
     @Query(sort: \Context.sortOrder) private var contexts: [Context]
     @Query private var activities: [Activity]
     @State private var showingAddContext = false
@@ -21,7 +22,7 @@ struct ContextsView: View {
                         Image(systemName: "tray.full")
                             .font(.title2)
                             .frame(width: 30)
-                            .foregroundColor(.blue)
+                            .foregroundColor(.customAccent)
                         Text("All Activities")
                             .font(.headline)
                         Spacer()
@@ -62,7 +63,7 @@ struct ContextsView: View {
                             } label: {
                                 Label("Edit", systemImage: "pencil")
                             }
-                            .tint(.blue)
+                            .tint(.customAccent)
                         }
                     }
                     .onMove(perform: moveContexts)
@@ -73,13 +74,16 @@ struct ContextsView: View {
                     Button(action: { showingAddContext = true }) {
                         HStack {
                             Image(systemName: "plus.circle.fill")
-                                .foregroundColor(.blue)
+                                .foregroundColor(.customAccent)
                             Text("Add Context")
-                                .foregroundColor(.blue)
+                                .foregroundColor(.customAccent)
                         }
                     }
                 }
             }
+            .scrollContentBackground(.hidden)
+            .background(Color.adaptiveBackground(colorScheme))
+            .listRowBackground(Color.adaptiveQuaternaryBackground(colorScheme))
             .navigationTitle("Contexts")
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
@@ -130,9 +134,10 @@ struct ContextsView: View {
 struct ContextEditView: View {
     @Environment(\.dismiss) var dismiss
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.colorScheme) var colorScheme
     @State private var name: String = ""
     @State private var icon: String = "📁"
-    @State private var selectedColor: Color = .blue
+    @State private var selectedColor: Color = .customAccent
     @State private var showingEmojiPicker = false
 
     let context: Context?
@@ -155,7 +160,7 @@ struct ContextEditView: View {
                         Text(icon)
                             .font(.largeTitle)
                             .frame(width: 60, height: 60)
-                            .background(Color(.secondarySystemBackground))
+                            .background(Color.adaptiveQuaternaryBackground(colorScheme))
                             .cornerRadius(10)
 
                         Spacer()
@@ -243,6 +248,7 @@ struct ContextEditView: View {
 struct EmojiPickerView: View {
     @Binding var selectedEmoji: String
     @Environment(\.dismiss) var dismiss
+    @Environment(\.colorScheme) var colorScheme
 
     let emojis = [
         "💼", "🏃", "📚", "🏠", "🎯", "🚀", "💡", "🎨", "🎵", "🎮",
@@ -261,8 +267,8 @@ struct EmojiPickerView: View {
                             .frame(width: 60, height: 60)
                             .background(
                                 selectedEmoji == emoji ?
-                                Color.blue.opacity(0.2) :
-                                Color(.secondarySystemBackground)
+                                Color.customAccent.opacity(0.2) :
+                                Color.adaptiveQuaternaryBackground(colorScheme)
                             )
                             .cornerRadius(10)
                             .onTapGesture {

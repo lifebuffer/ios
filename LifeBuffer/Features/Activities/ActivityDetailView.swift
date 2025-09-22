@@ -4,6 +4,7 @@ import SwiftData
 struct ActivityDetailView: View {
     @Environment(\.dismiss) var dismiss
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.colorScheme) var colorScheme
     @Query private var contexts: [Context]
 
     @State private var title: String = ""
@@ -89,8 +90,13 @@ struct ActivityDetailView: View {
                 }
 
                 Section(header: Text("Notes")) {
-                    TextEditor(text: $notes)
-                        .frame(minHeight: 100)
+                    ZStack {
+                        Color.adaptiveQuaternaryBackground(colorScheme)
+                            .cornerRadius(8)
+                        TextEditor(text: $notes)
+                            .frame(minHeight: 100)
+                            .background(Color.clear)
+                    }
                 }
 
                 if activity != nil {

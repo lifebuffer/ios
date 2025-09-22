@@ -4,6 +4,7 @@ import SwiftData
 struct ActivityRowView: View {
     @EnvironmentObject var appState: AppState
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.colorScheme) var colorScheme
     let activity: Activity
     @State private var isShowingDetail = false
 
@@ -49,7 +50,7 @@ struct ActivityRowView: View {
                     Button(action: startTimer) {
                         Image(systemName: "play.fill")
                             .font(.body)
-                            .foregroundColor(.blue)
+                            .foregroundColor(.customAccent)
                     }
                 }
             }
@@ -63,8 +64,12 @@ struct ActivityRowView: View {
             }
         }
         .padding()
-        .background(Color(.secondarySystemBackground))
+        .background(Color.adaptiveCardBackground(colorScheme))
         .cornerRadius(10)
+        .overlay(
+            RoundedRectangle(cornerRadius: 10)
+                .stroke(Color.adaptiveBorder(colorScheme), lineWidth: 0.5)
+        )
         .onTapGesture {
             isShowingDetail = true
         }
@@ -80,7 +85,7 @@ struct ActivityRowView: View {
             } label: {
                 Label("Edit", systemImage: "pencil")
             }
-            .tint(.blue)
+            .tint(.customAccent)
         }
         .sheet(isPresented: $isShowingDetail) {
             ActivityDetailView(activity: activity, date: activity.date)

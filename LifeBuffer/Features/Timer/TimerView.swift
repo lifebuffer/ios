@@ -5,138 +5,163 @@ struct TimerView: View {
     @EnvironmentObject var appState: AppState
     @Environment(\.dismiss) var dismiss
     @Environment(\.modelContext) private var modelContext
-    @State private var isRunning = true
+    @StateObject private var timerManager = TimerManager.shared
 
     var body: some View {
-        NavigationStack {
-            VStack(spacing: 40) {
+        VStack(spacing: 24) {
+            // Compact Header
+            HStack {
+                Button("Cancel") {
+                    cancelTimer()
+                }
+                .font(.body)
+                .foregroundColor(.secondary)
+
                 Spacer()
 
-                // Activity Title and Context
-                if let activity = appState.timerActivity {
-                    VStack(spacing: 8) {
-                        Text(activity.title)
-                            .font(.largeTitle)
-                            .fontWeight(.bold)
-                            .multilineTextAlignment(.center)
-                            .padding(.horizontal)
+                Text("Timer")
+                    .font(.headline)
+                    .fontWeight(.semibold)
 
-                        if let context = activity.context {
-                            HStack(spacing: 4) {
-                                Text(context.icon)
-                                    .font(.title2)
-                                Text(context.name)
-                                    .font(.headline)
-                                    .foregroundColor(.secondary)
-                            }
+                Spacer()
+
+                Button("Done") {
+                    dismiss()
+                }
+                .font(.body)
+                .foregroundColor(.customAccent)
+            }
+            .padding(.horizontal)
+
+            Divider()
+
+            // Activity Info (Compact)
+            if let activity = timerManager.currentActivity {
+                VStack(spacing: 8) {
+                    Text(activity.title)
+                        .font(.title2)
+                        .fontWeight(.semibold)
+                        .multilineTextAlignment(.center)
+                        .lineLimit(2)
+
+                    if let context = activity.context {
+                        HStack(spacing: 4) {
+                            Text(context.icon)
+                                .font(.body)
+                            Text(context.name)
+                                .font(.subheadline)
+                                .foregroundColor(.secondary)
                         }
-
-                        // Status indicator
-                        Text("Status: \(activity.activityStatus.rawValue.capitalized)")
-                            .font(.callout)
-                            .foregroundColor(.secondary)
                     }
                 }
+                .padding(.horizontal)
+            }
 
-                // Timer Display
-                Text(appState.formattedTimerTime)
-                    .font(.system(size: 60, weight: .light, design: .monospaced))
+            // Compact Timer Display
+            VStack(spacing: 16) {
+                Text(timerManager.formattedTime())
+                    .font(.system(size: 48, weight: .light, design: .monospaced))
                     .foregroundColor(.primary)
 
-                // Previous Time
-                if let activity = appState.timerActivity, activity.timeInMinutes > 0 {
-                    Text("Previously: \(activity.formattedTime)")
-                        .font(.body)
-                        .foregroundColor(.secondary)
-                }
-
-                Spacer()
-
-                // Control Buttons
-                HStack(spacing: 40) {
-                    Button(action: toggleTimer) {
-                        VStack(spacing: 8) {
-                            Image(systemName: isRunning ? "pause.circle.fill" : "play.circle.fill")
-                                .font(.system(size: 60))
-                                .foregroundColor(isRunning ? .orange : .green)
-                            Text(isRunning ? "Pause" : "Resume")
-                                .font(.caption)
-                        }
+                // Status indicator with Dynamic Island notice
+                VStack(spacing: 4) {
+                    HStack {
+                        Image(systemName: timerManager.isRunning ? "play.fill" : "pause.fill")
+                            .foregroundColor(timerManager.isRunning ? .green : .orange)
+                            .font(.caption)
+                        Text(timerManager.isRunning ? "Running" : "Paused")
+                            .font(.caption)
+                            .foregroundColor(.secondary)
                     }
 
-                    Button(action: completeTimer) {
-                        VStack(spacing: 8) {
-                            Image(systemName: "checkmark.circle.fill")
-                                .font(.system(size: 60))
-                                .foregroundColor(.blue)
-                            Text("Complete")
-                                .font(.caption)
-                        }
+                    if #available(iOS 16.1, *) {
+                        Text("Timer runs in Dynamic Island")
+                            .font(.caption2)
+                            .foregroundColor(.secondary)
                     }
                 }
+            }
 
-                Spacer()
+            // Previous Time (if any)
+            if let activity = timerManager.currentActivity, activity.timeInMinutes > 0 {
+                Text("Previously: \(activity.formattedTime)")
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+            }
 
-                // Keyboard Shortcuts Info
-                VStack(spacing: 8) {
-                    HStack {
-                        Text("Space:")
-                            .font(.caption)
-                            .foregroundColor(.secondary)
-                        Text("Play/Pause")
+            Spacer()
+
+            // Compact Control Buttons
+            HStack(spacing: 32) {
+                Button(action: toggleTimer) {
+                    VStack(spacing: 6) {
+                        Image(systemName: timerManager.isRunning ? "pause.circle.fill" : "play.circle.fill")
+                            .font(.system(size: 44))
+                            .foregroundColor(timerManager.isRunning ? .orange : .green)
+                        Text(timerManager.isRunning ? "Pause" : "Resume")
                             .font(.caption)
                             .foregroundColor(.secondary)
                     }
-                    HStack {
-                        Text("Enter:")
-                            .font(.caption)
-                            .foregroundColor(.secondary)
+                }
+
+                Button(action: completeTimer) {
+                    VStack(spacing: 6) {
+                        Image(systemName: "checkmark.circle.fill")
+                            .font(.system(size: 44))
+                            .foregroundColor(.customAccent)
                         Text("Complete")
                             .font(.caption)
                             .foregroundColor(.secondary)
                     }
                 }
-                .padding(.bottom)
             }
-            .navigationTitle("Timer")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .navigationBarLeading) {
-                    Button("Cancel") {
-                        cancelTimer()
-                    }
+
+            Spacer()
+
+            // Dynamic Island tip
+            if #available(iOS 16.1, *) {
+                VStack(spacing: 4) {
+                    Text("💡 Tip")
+                        .font(.caption)
+                        .fontWeight(.semibold)
+                        .foregroundColor(.customAccent)
+                    Text("Timer continues in background and shows in Dynamic Island")
+                        .font(.caption2)
+                        .foregroundColor(.secondary)
+                        .multilineTextAlignment(.center)
                 }
+                .padding(.horizontal)
             }
         }
+        .padding(.vertical)
+        .background(
+            RoundedRectangle(cornerRadius: 20)
+                .fill(.regularMaterial)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 20)
+                .stroke(Color.adaptiveBorder(.light), lineWidth: 0.5)
+        )
+        .padding()
+        .background(Color.black.opacity(0.1))
         .onAppear {
-            if appState.activeTimer == nil {
-                appState.startTimer(for: appState.timerActivity!)
-            }
-        }
-        .onReceive(NotificationCenter.default.publisher(for: UIApplication.willResignActiveNotification)) { _ in
-            // Pause when app goes to background
-            if isRunning {
-                appState.pauseTimer()
-            }
+            // Timer is now managed by TimerManager, no need to start here
         }
     }
 
     private func toggleTimer() {
-        if isRunning {
-            appState.pauseTimer()
+        if timerManager.isRunning {
+            timerManager.pauseTimer()
         } else {
-            if let activity = appState.timerActivity {
-                appState.startTimer(for: activity)
-            }
+            timerManager.resumeTimer()
         }
-        isRunning.toggle()
     }
 
     private func completeTimer() {
-        guard let activity = appState.timerActivity else { return }
+        guard let activity = timerManager.currentActivity else { return }
 
         // Stop the timer and update the activity
-        appState.stopTimer()
+        timerManager.stopTimer()
 
         // Mark as pending for sync and save locally
         activity.syncStatus = .pending
@@ -154,13 +179,13 @@ struct TimerView: View {
             }
         }
 
+        appState.isShowingTimer = false
         dismiss()
     }
 
     private func cancelTimer() {
-        appState.pauseTimer()
-        appState.timerActivity = nil
-        appState.timerSeconds = 0
+        timerManager.resetTimer()
+        appState.isShowingTimer = false
         dismiss()
     }
 }

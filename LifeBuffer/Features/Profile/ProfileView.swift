@@ -3,7 +3,9 @@ import SwiftData
 
 struct ProfileView: View {
     @EnvironmentObject var authManager: AuthenticationManager
+    @EnvironmentObject var themeManager: ThemeManager
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.colorScheme) var colorScheme
     @Query private var activities: [Activity]
     @Query private var contexts: [Context]
     @State private var showingSettings = false
@@ -25,7 +27,7 @@ struct ProfileView: View {
                     HStack {
                         Image(systemName: "person.crop.circle.fill")
                             .font(.system(size: 60))
-                            .foregroundColor(.blue)
+                            .foregroundColor(.customAccent)
 
                         VStack(alignment: .leading, spacing: 4) {
                             if authManager.isLoading {
@@ -78,7 +80,7 @@ struct ProfileView: View {
                         icon: "folder",
                         title: "Total Contexts",
                         value: "\(stats.totalContexts)",
-                        color: .blue
+                        color: .customAccent
                     )
                     StatRow(
                         icon: "clock",
@@ -88,13 +90,54 @@ struct ProfileView: View {
                     )
                 }
 
+                // Appearance Section
+                Section(header: Text("Appearance")) {
+                    HStack {
+                        Image(systemName: "paintpalette")
+                            .font(.body)
+                            .foregroundColor(.purple)
+                            .frame(width: 30)
+
+                        Text("Theme")
+                            .font(.body)
+                            .foregroundColor(.primary)
+
+                        Spacer()
+
+                        Menu {
+                            ForEach(AppTheme.allCases, id: \.self) { theme in
+                                Button(action: {
+                                    themeManager.setTheme(theme)
+                                }) {
+                                    HStack {
+                                        Text(theme.displayName)
+                                        if themeManager.selectedTheme == theme {
+                                            Image(systemName: "checkmark")
+                                        }
+                                    }
+                                }
+                            }
+                        } label: {
+                            HStack(spacing: 4) {
+                                Image(systemName: themeManager.selectedTheme.icon)
+                                    .font(.caption)
+                                Text(themeManager.selectedTheme.displayName)
+                                    .font(.body)
+                                Image(systemName: "chevron.up.chevron.down")
+                                    .font(.caption2)
+                            }
+                            .foregroundColor(.customAccent)
+                        }
+                    }
+                }
+
                 // Settings Section
                 Section(header: Text("Settings")) {
                     NavigationLink(destination: ServerSettingsDetailView()) {
                         SettingRow(
                             icon: "server.rack",
                             title: "Server Settings",
-                            color: .blue
+                            color: .customAccent
                         )
                     }
 
@@ -154,6 +197,9 @@ struct ProfileView: View {
                     }
                 }
             }
+            .scrollContentBackground(.hidden)
+            .background(Color.adaptiveBackground(colorScheme))
+            .listRowBackground(Color.adaptiveQuaternaryBackground(colorScheme))
             .navigationTitle("Profile")
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {

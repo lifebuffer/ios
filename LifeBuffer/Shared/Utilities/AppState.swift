@@ -8,40 +8,38 @@ class AppState: ObservableObject {
     @Published var selectedActivity: Activity?
     @Published var isShowingVoiceRecording = false
     @Published var isShowingTimer = false
-    @Published var timerActivity: Activity?
-    @Published var activeTimer: Timer?
-    @Published var timerSeconds: Int = 0
     @Published var selectedTab = 0
     @Published var selectedContext: Context?
     @Published var searchText = ""
 
-    func startTimer(for activity: Activity) {
-        timerActivity = activity
-        timerSeconds = 0
-        isShowingTimer = true
+    // Timer is now managed by TimerManager
+    private var timerManager: TimerManager {
+        return TimerManager.shared
+    }
 
-        activeTimer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { _ in
-            self.timerSeconds += 1
-        }
+    var timerActivity: Activity? {
+        return timerManager.currentActivity
+    }
+
+    var timerSeconds: Int {
+        return Int(timerManager.elapsedTime)
+    }
+
+    var formattedTimerTime: String {
+        return timerManager.formattedTime()
+    }
+
+    func startTimer(for activity: Activity) {
+        timerManager.startTimer(for: activity)
+        isShowingTimer = true
     }
 
     func pauseTimer() {
-        activeTimer?.invalidate()
-        activeTimer = nil
+        timerManager.pauseTimer()
     }
 
     func stopTimer() {
-        if let activity = timerActivity {
-            let additionalMinutes = timerSeconds / 60
-            activity.timeInMinutes += additionalMinutes
-            activity.updatedAt = Date()
-            activity.syncStatus = .pending
-            print("AppState: Timer stopped - added \(additionalMinutes) minutes to '\(activity.title)' (total: \(activity.timeInMinutes) minutes)")
-        }
-        activeTimer?.invalidate()
-        activeTimer = nil
-        timerActivity = nil
-        timerSeconds = 0
+        timerManager.stopTimer()
         isShowingTimer = false
     }
 
@@ -65,9 +63,4 @@ class AppState: ObservableObject {
         selectedDay = Calendar.current.startOfDay(for: Date())
     }
 
-    var formattedTimerTime: String {
-        let minutes = timerSeconds / 60
-        let seconds = timerSeconds % 60
-        return String(format: "%02d:%02d", minutes, seconds)
-    }
 }

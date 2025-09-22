@@ -5,6 +5,7 @@ struct TodayView: View {
     @EnvironmentObject var appState: AppState
     @EnvironmentObject var authManager: AuthenticationManager
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.colorScheme) var colorScheme
     @Query private var activities: [Activity]
     @Query private var days: [Day]
     @State private var showingActivitySheet = false
@@ -36,19 +37,23 @@ struct TodayView: View {
             VStack(spacing: 0) {
                 // Date Navigation
                 DateNavigationView()
+                    .background(Color.adaptiveBackground(colorScheme))
 
                 // Quick Stats
                 QuickStatsView(stats: stats)
+                    .background(Color.adaptiveBackground(colorScheme))
 
                 // Action Buttons
                 ActionButtonsView(
                     onVoice: { showingVoiceRecording = true },
                     onManual: { showingActivitySheet = true }
                 )
+                .background(Color.adaptiveBackground(colorScheme))
 
                 // Activities List
                 if todayActivities.isEmpty {
                     EmptyStateView()
+                        .background(Color.adaptiveBackground(colorScheme))
                 } else {
                     ScrollView {
                         LazyVStack(spacing: 12) {
@@ -59,11 +64,14 @@ struct TodayView: View {
                         }
                         .padding(.vertical)
                     }
+                    .background(Color.adaptiveBackground(colorScheme))
                 }
 
                 // Day Notes
                 DayNotesView(notes: $dayNotes)
+                    .background(Color.adaptiveSecondaryBackground(colorScheme))
             }
+            .background(Color.adaptiveBackground(colorScheme))
             .navigationBarHidden(true)
         }
         .sheet(isPresented: $showingActivitySheet) {
@@ -72,9 +80,16 @@ struct TodayView: View {
         .sheet(isPresented: $showingVoiceRecording) {
             VoiceRecordingView()
         }
-        .sheet(isPresented: $appState.isShowingTimer) {
-            TimerView()
-        }
+        .overlay(
+            // Show timer as floating overlay instead of sheet
+            Group {
+                if appState.isShowingTimer {
+                    TimerView()
+                        .transition(.scale.combined(with: .opacity))
+                        .zIndex(1)
+                }
+            }
+        )
         .onAppear {
             loadDayNotes()
 
@@ -95,6 +110,7 @@ struct TodayView: View {
 
 struct DateNavigationView: View {
     @EnvironmentObject var appState: AppState
+    @Environment(\.colorScheme) var colorScheme
 
     private var dateFormatter: DateFormatter {
         let formatter = DateFormatter()
@@ -107,7 +123,7 @@ struct DateNavigationView: View {
             Button(action: appState.navigateToPreviousDay) {
                 Image(systemName: "chevron.left")
                     .font(.title2)
-                    .foregroundColor(.blue)
+                    .foregroundColor(.customAccent)
             }
 
             Spacer()
@@ -121,13 +137,14 @@ struct DateNavigationView: View {
             Button(action: appState.navigateToNextDay) {
                 Image(systemName: "chevron.right")
                     .font(.title2)
-                    .foregroundColor(.blue)
+                    .foregroundColor(.customAccent)
             }
         }
         .padding()
-        .background(Color(.systemBackground))
+        .background(Color.adaptiveBackground(colorScheme))
         .overlay(
-            Divider(),
+            Color.adaptiveBorder(colorScheme)
+                .frame(height: 0.5),
             alignment: .bottom
         )
     }
@@ -140,7 +157,7 @@ struct QuickStatsView: View {
         HStack(spacing: 24) {
             StatBadge(value: stats.done, label: "Done", color: .green)
             StatBadge(value: stats.inProgress, label: "In Progress", color: .orange)
-            StatBadge(value: stats.new, label: "New", color: .blue)
+            StatBadge(value: stats.new, label: "New", color: .customAccent)
         }
         .padding()
     }
@@ -175,12 +192,14 @@ struct ActionButtonsView: View {
                     .frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)
+            .tint(.customAccent)
 
             Button(action: onManual) {
                 Label("Manual", systemImage: "plus")
                     .frame(maxWidth: .infinity)
             }
             .buttonStyle(.bordered)
+            .tint(.customAccent)
         }
         .padding(.horizontal)
     }
@@ -207,6 +226,7 @@ struct EmptyStateView: View {
 struct DayNotesView: View {
     @Binding var notes: String
     @FocusState private var isFocused: Bool
+    @Environment(\.colorScheme) var colorScheme
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -216,13 +236,15 @@ struct DayNotesView: View {
                 .padding(.horizontal)
 
             TextField("Tap to add notes...", text: $notes, axis: .vertical)
-                .textFieldStyle(.roundedBorder)
+                .padding(12)
+                .background(Color.adaptiveQuaternaryBackground(colorScheme))
+                .cornerRadius(8)
                 .lineLimit(2...4)
                 .padding(.horizontal)
                 .focused($isFocused)
         }
         .padding(.vertical, 8)
-        .background(Color(.secondarySystemBackground))
+        .background(Color.adaptiveSecondaryBackground(colorScheme))
     }
 }
 

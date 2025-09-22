@@ -6,9 +6,12 @@ struct VoiceRecordingView: View {
     @StateObject private var recorder = VoiceRecorder()
     @Environment(\.dismiss) var dismiss
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.colorScheme) var colorScheme
     @State private var showingProcessingSheet = false
     @State private var processedTitle = ""
     @State private var processedNotes = ""
+    @State private var isProcessing = false
+    @State private var processingError: String?
 
     var body: some View {
         NavigationStack {
@@ -16,9 +19,9 @@ struct VoiceRecordingView: View {
                 Spacer()
 
                 // Recording Status
-                Text(recorder.isRecording ? "Recording..." : "Tap to Start")
+                Text(isProcessing ? "Processing..." : (recorder.isRecording ? "Recording..." : "Tap to Start"))
                     .font(.title2)
-                    .foregroundColor(recorder.isRecording ? .red : .secondary)
+                    .foregroundColor(isProcessing ? .orange : (recorder.isRecording ? .red : .secondary))
 
                 // Microphone Icon with Animation
                 ZStack {
@@ -37,11 +40,15 @@ struct VoiceRecordingView: View {
                         .animation(.easeInOut(duration: 0.3), value: recorder.isRecording)
                 }
                 .onTapGesture {
-                    if recorder.isRecording {
-                        recorder.stopRecording()
-                        processRecording()
-                    } else {
-                        recorder.startRecording()
+                    if !isProcessing {
+                        if recorder.isRecording {
+                            recorder.stopRecording()
+                            Task {
+                                await processRecording()
+                            }
+                        } else {
+                            recorder.startRecording()
+                        }
                     }
                 }
 
@@ -68,16 +75,28 @@ struct VoiceRecordingView: View {
                 Button(action: {
                     if recorder.isRecording {
                         recorder.stopRecording()
-                        processRecording()
+                        Task {
+                            await processRecording()
+                        }
+                    } else if !isProcessing {
+                        dismiss()
                     }
                 }) {
-                    Text(recorder.isRecording ? "Stop & Process" : "Cancel")
-                        .frame(maxWidth: .infinity)
-                        .padding()
-                        .background(recorder.isRecording ? Color.red : Color.gray)
-                        .foregroundColor(.white)
-                        .cornerRadius(10)
+                    HStack {
+                        if isProcessing {
+                            ProgressView()
+                                .scaleEffect(0.8)
+                                .foregroundColor(.white)
+                        }
+                        Text(isProcessing ? "Processing..." : (recorder.isRecording ? "Stop & Process" : "Cancel"))
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding()
+                    .background(isProcessing ? Color.orange : (recorder.isRecording ? Color.red : Color.gray))
+                    .foregroundColor(.white)
+                    .cornerRadius(10)
                 }
+                .disabled(isProcessing)
                 .padding(.horizontal, 40)
                 .padding(.bottom)
             }
@@ -111,7 +130,7 @@ struct VoiceRecordingView: View {
         return String(format: "%02d:%02d", minutes, seconds)
     }
 
-    private func processRecording() {
+    private func processRecording() async {
         guard let audioData = recorder.audioData else { return }
 
         // Save to VoiceRecording model
@@ -121,13 +140,38 @@ struct VoiceRecordingView: View {
         )
         modelContext.insert(recording)
 
-        // Simulate processing (in real app, send to API)
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
-            processedTitle = "Sample Activity from Voice"
-            processedNotes = "This is a sample note generated from voice recording"
+        // Set processing state
+        isProcessing = true
+        processingError = nil
+        recording.processingStatus = .processing
+
+        do {
+            // Call the actual API to process the voice recording
+            let response = try await APIClient.shared.processVoice(audioData: audioData)
+
+            // Update with API response
+            processedTitle = response.title
+            processedNotes = response.notes ?? ""
             recording.processedTitle = processedTitle
             recording.processedNotes = processedNotes
             recording.processingStatus = .completed
+
+            isProcessing = false
+            showingProcessingSheet = true
+
+            print("Voice processing successful: title='\(response.title)', notes='\(response.notes ?? "none")'")
+        } catch {
+            // Handle processing error
+            isProcessing = false
+            processingError = error.localizedDescription
+            recording.processingStatus = .failed
+
+            print("Voice processing failed: \(error)")
+
+            // Show error to user (you could show an alert here)
+            // For now, fall back to manual entry with empty fields
+            processedTitle = ""
+            processedNotes = "Failed to process audio: \(error.localizedDescription)"
             showingProcessingSheet = true
         }
     }
@@ -136,7 +180,24 @@ struct VoiceRecordingView: View {
         let activity = Activity(title: processedTitle, date: Date())
         activity.notes = processedNotes.isEmpty ? nil : processedNotes
         activity.syncStatus = .pending
+
+        // TODO: Handle context matching from API response if needed
+        // The API can return a context suggestion that we could match to local contexts
+
         modelContext.insert(activity)
+
+        // Immediately sync the new activity to server
+        Task {
+            let syncEngine = SyncEngine(modelContext: modelContext)
+            do {
+                try await syncEngine.syncSingleActivity(activity)
+                print("VoiceRecordingView: Successfully synced voice-created activity to server")
+            } catch {
+                print("VoiceRecordingView: Failed to sync voice-created activity: \(error)")
+                // Activity remains marked as pending and will sync later
+            }
+        }
+
         dismiss()
     }
 }
@@ -166,6 +227,7 @@ struct ProcessingResultView: View {
     @Binding var title: String
     @Binding var notes: String
     @Environment(\.dismiss) var dismiss
+    @Environment(\.colorScheme) var colorScheme
     let onSave: () -> Void
 
     var body: some View {
@@ -176,8 +238,13 @@ struct ProcessingResultView: View {
                 }
 
                 Section(header: Text("Processed Notes")) {
-                    TextEditor(text: $notes)
-                        .frame(minHeight: 100)
+                    ZStack {
+                        Color.adaptiveQuaternaryBackground(colorScheme)
+                            .cornerRadius(8)
+                        TextEditor(text: $notes)
+                            .frame(minHeight: 100)
+                            .background(Color.clear)
+                    }
                 }
             }
             .navigationTitle("Review & Save")

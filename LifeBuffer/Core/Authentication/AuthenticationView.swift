@@ -13,7 +13,7 @@ struct AuthenticationView: View {
             VStack(spacing: 8) {
                 Image(systemName: "checkmark.circle.fill")
                     .font(.system(size: 80))
-                    .foregroundColor(.blue)
+                    .foregroundColor(.customAccent)
 
                 Text("LifeBuffer")
                     .font(.largeTitle)
@@ -37,7 +37,7 @@ struct AuthenticationView: View {
                     }
                     .frame(maxWidth: .infinity)
                     .padding()
-                    .background(Color.blue)
+                    .background(Color.customAccent)
                     .foregroundColor(.white)
                     .cornerRadius(10)
                 }
@@ -51,7 +51,7 @@ struct AuthenticationView: View {
                         Text("Server Settings")
                     }
                     .font(.callout)
-                    .foregroundColor(.blue)
+                    .foregroundColor(.customAccent)
                 }
             }
             .padding(.horizontal, 32)
@@ -135,7 +135,7 @@ struct ServerSettingsView: View {
                         Text("Save & Restart")
                             .frame(maxWidth: .infinity)
                     }
-                    .foregroundColor(.blue)
+                    .foregroundColor(.customAccent)
                 }
             }
             .navigationTitle("Server Settings")

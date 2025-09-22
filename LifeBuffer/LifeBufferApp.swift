@@ -55,6 +55,8 @@ struct LifeBufferApp: App {
                         .environmentObject(authManager)
                 }
             }
+            .withThemeEnvironment()
+            .accentColor(.customAccent)
             .onAppear {
                 // Provide the syncEngine to the authManager when view appears
                 print("App: ContentWrapper appeared, setting up SyncEngine...")
